@@ -11,6 +11,11 @@ const textEl = document.getElementById('dialogue-text');
 
 let queue = [];
 
+// When the current line was first shown (performance.now ms). A keep
+// line must stay on screen at least a second before any click can
+// advance past it, so the player actually reads the key reveal.
+let shownAt = 0;
+
 export function dialogueActive() {
   return queue.length > 0;
 }
@@ -44,10 +49,19 @@ function showCurrent() {
   speakerEl.textContent = line.speaker;
   textEl.textContent = line.text;
   box.classList.remove('hidden');
+  shownAt = performance.now();
+}
+
+// True while the current line is a keep line shown less than a second
+// ago: the player has not yet had a fair chance to read it.
+export function advanceGuarded() {
+  const line = queue[0];
+  return !!(line && line.keep && performance.now() - shownAt < 1000);
 }
 
 export function advanceDialogue() {
   if (queue.length === 0) return false;
+  if (advanceGuarded()) return false;
   queue.shift();
   playSound('click');
   showCurrent();
