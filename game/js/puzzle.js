@@ -1,45 +1,66 @@
 // The story chain: puzzles solved from the story, never by combining
-// everything with everything. Talk to Pip, find the key in the flour sack,
+// everything with everything. Talk to Pip, read Grandma's note, feed Pip
+// a croissant so she remembers the key is in the flour sack, find the key,
 // unlock the pantry, take the moon-flour, bake the moon-bread. Pip
 // remembers each step, and her lines change with it.
 
 import { S } from './state.js';
-import { say, sayLines, pipGreeting, clearDialogue } from './dialogue.js';
+import { say, sayLines, pipGreeting, clearDialogue, dialogueActive } from './dialogue.js';
 import { addItem, hasItem, removeItem } from './inventory.js';
 import { playSound } from './audio.js';
 import { setObjective, showWin } from './hud.js';
 
+// The victory card waits until the final lines have been fully read:
+// a fixed timer would cut Pip's last line short. The timer id lives in
+// state so restart() can clear it — otherwise a restart inside the wait
+// would pop the win card over the new game.
+function scheduleWin(delayMs) {
+  if (S.winTimer) clearTimeout(S.winTimer);
+  S.winTimer = setTimeout(() => {
+    S.winTimer = null;
+    if (dialogueActive()) {
+      scheduleWin(400);
+      return;
+    }
+    if (!S.won) {
+      S.won = true;
+      playSound('win');
+      const seconds = Math.round((Date.now() - (S.startedAt || Date.now())) / 1000);
+      showWin(S.clicks, seconds);
+    }
+  }, delayMs);
+}
+
 function finishBake() {
   S.baked = true;
-  addItem('bread');
+  S.ovenFlareUntil = Date.now() + 1400;
+  addItem('bread', { x: 1120, y: 500 });
   playSound('bake');
   sayLines([
     { speaker: 'Oven', text: 'The oven hums a low, happy song. Something golden is rising inside.' },
     { speaker: 'Pip', text: 'Golden as sunrise! You did it, little baker. Grandma would be proud.' },
   ]);
   setObjective('The moon-bread is baked. The bakery is saved!');
-  setTimeout(() => {
-    if (!S.won) {
-      S.won = true;
-      clearDialogue();
-      playSound('win');
-      const seconds = Math.round((Date.now() - S.startedAt) / 1000);
-      showWin(S.clicks, seconds);
-    }
-  }, 2600);
+  scheduleWin(2600);
 }
 
 export function onHotspot(id) {
   if (id === 'pip') {
     playSound('talk');
     sayLines(pipGreeting());
-    if (!S.hasKey) setObjective('Pip hid the pantry key in the flour sack. Search it.');
+    if (!S.fedPip) setObjective('Pip is too hungry to remember. A warm croissant might loosen her memory.');
+    else if (!S.hasKey) setObjective('Pip remembered: the pantry key is in the flour sack. Search it.');
     return;
   }
   if (id === 'sack') {
+    if (!S.fedPip) {
+      playSound('click');
+      say('Nibbles', 'Just a sack of flour. Soft, white, and not saying a word about any key.');
+      return;
+    }
     if (!S.hasKey) {
       S.hasKey = true;
-      addItem('key');
+      addItem('key', { x: 424, y: 600 });
       playSound('pickup');
       sayLines([
         { speaker: 'Nibbles', text: 'Something jingles in the flour... a small brass key! It smells faintly of cinnamon.' },
@@ -54,16 +75,28 @@ export function onHotspot(id) {
   }
   if (id === 'pantry') {
     if (!S.pantryOpen) {
+      // With the key in paw the pantry opens on a plain click: no manual
+      // key selection, no lesson about it.
+      if (S.hasKey) {
+        S.pantryOpen = true;
+        playSound('unlock');
+        sayLines([
+          { speaker: 'Pantry', text: 'Click. The padlock springs open like a held breath let out.' },
+          { speaker: 'Pip', text: 'The pantry is open! The moon-flour is inside, in the blue jar. Take it!' },
+        ]);
+        setObjective('The pantry is open. Take the moon-flour.');
+        return;
+      }
       playSound('error');
       sayLines([
         { speaker: 'Pantry', text: 'Locked. The padlock rattles and holds fast.' },
-        { speaker: 'Pip', text: S.hasKey ? 'You have the key! Click the pantry again with the key selected.' : 'The padlock wants its brass key. I hid it in the flour sack.' },
+        { speaker: 'Pip', text: 'Locked tight, and my memory is locked tighter. A warm croissant might shake it loose.' },
       ]);
       return;
     }
     if (!S.hasFlour) {
       S.hasFlour = true;
-      addItem('flour');
+      addItem('flour', { x: 130, y: 330 });
       playSound('pickup');
       sayLines([
         { speaker: 'Nibbles', text: 'There it is — the blue jar, glowing like a firefly. Moon-flour!' },
@@ -74,6 +107,26 @@ export function onHotspot(id) {
       playSound('click');
       say('Nibbles', 'The pantry stands open, empty but for the smell of cinnamon and old jam.');
     }
+    return;
+  }
+  if (id === 'window') {
+    playSound('click');
+    say('Nibbles', 'The moon is doing its best impression of a dinner plate. It is winning.');
+    return;
+  }
+  if (id === 'spice') {
+    playSound('click');
+    say('Nibbles', 'The spice jars argue in smells. Cinnamon is winning tonight.');
+    return;
+  }
+  if (id === 'candle') {
+    playSound('click');
+    say('Nibbles', 'The candle gutters, then stands up straight again, pretending it meant to do that.');
+    return;
+  }
+  if (id === 'lamp') {
+    playSound('click');
+    say('Nibbles', 'The lamp hums one low note. Somewhere above, a moth is having the time of its life.');
     return;
   }
   if (id === 'oven') {
@@ -120,8 +173,10 @@ export function useItemOn(itemId, hotspotId) {
       playSound('pickup');
       sayLines([
         { speaker: 'Pip', text: 'Oh! For me? ...Mm. Buttery. Crisp. You may stay, little whiskers. You may definitely stay.' },
-        { speaker: 'Nibbles', text: 'Worth it. Totally worth it.' },
+        { speaker: 'Pip', text: 'Now I remember! The pantry key — I hid it in the flour sack, where no mouse would ever look. Do not tell the mice.' },
+        { speaker: 'Nibbles', text: '...I am a mouse.' },
       ]);
+      setObjective('Pip remembered: the pantry key is in the flour sack. Search it.');
     } else {
       say('Pip', 'You already fed me once, and I am still thinking about that croissant.');
     }
@@ -139,10 +194,7 @@ export function useItemOn(itemId, hotspotId) {
   }
   if (itemId === 'note' && hotspotId === 'pip') {
     playSound('talk');
-    sayLines([
-      { speaker: 'Pip', text: 'Grandma’s handwriting! "Moon-flour, warm hands, patience." She always underlined patience twice.' },
-      { speaker: 'Pip', text: 'So: find the moon-flour first. The pantry key is in the flour sack.' },
-    ]);
+    say('Pip', 'Grandma’s handwriting! "Moon-flour, warm hands, patience." She always underlined patience twice. She never did write down where I put the key.');
     return;
   }
   if (itemId === 'note' && hotspotId === 'oven') {
@@ -151,7 +203,7 @@ export function useItemOn(itemId, hotspotId) {
   }
   playSound('error');
   const names = { note: 'the note', croissant: 'the croissant', key: 'the key', flour: 'the moon-flour', bread: 'the moon-bread' };
-  const places = { pip: 'Pip', sack: 'the flour sack', pantry: 'the pantry', oven: 'the oven' };
+  const places = { pip: 'Pip', sack: 'the flour sack', pantry: 'the pantry', oven: 'the oven', window: 'the window', spice: 'the spice jars', candle: 'the candle', lamp: 'the lamp' };
   say('Nibbles', 'Using ' + (names[itemId] || 'that') + ' on ' + (places[hotspotId] || 'that') + ' does nothing at all. The bakery watches, unimpressed.');
 }
 

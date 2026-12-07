@@ -2,7 +2,7 @@
 // scampers to the spot and uses what he finds there. Tab cycles the
 // hotspots, Enter uses one, 1-5 picks an inventory item, M mutes, R restarts.
 
-import { S, resetState } from './state.js';
+import { S, resetState, FLOOR_Y } from './state.js';
 import { drawBack, drawCounterFront, drawFlourSack } from './scene.js';
 import { drawPip, drawNibbles, updateNibbles } from './characters.js';
 import { HOTSPOTS, hotspotAt, drawHotspots } from './hotspots.js';
@@ -36,8 +36,35 @@ function frame(ts) {
   drawCounterFront(ctx, t);
   drawNibbles(ctx, t);
   drawFlourSack(ctx, t);
-  drawHotspots(ctx, t, S.hoverHotspot, S.focusHotspot);
+  const flashId = S.flashHotspot && ts < S.flashHotspot.until ? S.flashHotspot.id : null;
+  drawHotspots(ctx, t, S.hoverHotspot, S.focusHotspot, S.tappedHotspot, flashId);
+  // Ground marker: a fading ring where Nibbles is walking to, so a click
+  // answers back at once instead of only after the long walk.
+  if (S.groundMarker && ts < S.groundMarker.until) {
+    const left = (S.groundMarker.until - ts) / 700;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, left);
+    ctx.strokeStyle = '#ffd66e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(S.groundMarker.x, FLOOR_Y + 12, 10 + (1 - left) * 22, 4 + (1 - left) * 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd66e';
+    ctx.beginPath();
+    ctx.arc(S.groundMarker.x, FLOOR_Y + 12, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
   requestAnimationFrame(frame);
+}
+
+// Instant feedback for a click: flash the hotspot and drop a marker on
+// the floor where Nibbles is headed. until uses performance.now ms,
+// the same clock the frame timestamp runs on.
+function flashClick(spot, targetX) {
+  const now = performance.now();
+  if (spot) S.flashHotspot = { id: spot.id, until: now + 400 };
+  S.groundMarker = { x: Math.max(60, Math.min(1220, targetX)), until: now + 700 };
 }
 
 // Walk Nibbles to a floor spot, then run the action when he arrives.
@@ -64,16 +91,14 @@ function canvasPos(ev) {
   };
 }
 
-canvas.addEventListener('click', (ev) => {
-  if (!S.started) return;
-  S.clicks++;
-  if (dialogueActive()) {
-    advanceDialogue();
-    return;
-  }
-  const pos = canvasPos(ev);
+// One click on the scene. A dialog no longer swallows hotspot clicks:
+// clicking a hotspot while a dialog is open closes the dialog and runs
+// the action, so the player never feels stuck.
+function handleSceneClick(pos) {
   const spot = hotspotAt(pos.x, pos.y);
   if (spot) {
+    S.tappedHotspot = spot.id;
+    flashClick(spot, spot.standX);
     if (S.selectedItem) {
       const item = S.selectedItem;
       clearSelection();
@@ -84,6 +109,8 @@ canvas.addEventListener('click', (ev) => {
     }
     return;
   }
+  S.tappedHotspot = null;
+  flashClick(null, pos.x);
   if (S.selectedItem) {
     const item = S.selectedItem;
     clearSelection();
@@ -92,6 +119,22 @@ canvas.addEventListener('click', (ev) => {
   }
   playSound('click');
   walkTo(pos.x, null);
+}
+
+canvas.addEventListener('click', (ev) => {
+  if (!S.started) return;
+  S.clicks++;
+  const pos = canvasPos(ev);
+  if (dialogueActive()) {
+    if (hotspotAt(pos.x, pos.y)) {
+      clearDialogue();
+      handleSceneClick(pos);
+    } else {
+      advanceDialogue();
+    }
+    return;
+  }
+  handleSceneClick(pos);
 });
 
 canvas.addEventListener('mousemove', (ev) => {
@@ -116,7 +159,14 @@ dialogueBox.addEventListener('click', (ev) => {
 });
 
 function restart() {
+  // Clear any pending victory timer first: a restart inside the bake
+  // wait must not pop the win card over the new game.
+  if (S.winTimer) {
+    clearTimeout(S.winTimer);
+    S.winTimer = null;
+  }
   resetState();
+  S.startedAt = Date.now();
   clearDialogue();
   hideWin();
   renderInventory();
@@ -137,9 +187,17 @@ muteBtn.addEventListener('click', () => {
   setMuteLabel(toggleMute());
 });
 
+const inventoryEl = document.getElementById('inventory');
+
 startBtn.addEventListener('click', () => {
   S.started = true;
+  // The clock starts here, not on page load: time spent on the title
+  // screen must not count toward the completion time.
+  S.startedAt = Date.now();
   titleCard.classList.add('hidden');
+  // The inventory stays hidden on the title screen, so a new player
+  // never thinks the note and croissant are already collected.
+  inventoryEl.classList.remove('hidden');
   playSound('talk');
   setObjective('Find the moon-flour. Bake the moon-bread before dawn.');
 });
@@ -201,7 +259,9 @@ document.addEventListener('keydown', (ev) => {
 // title card so a headless browser can capture the scene directly.
 if (new URLSearchParams(window.location.search).get('shot') === 'open') {
   S.started = true;
+  S.startedAt = Date.now();
   titleCard.classList.add('hidden');
+  inventoryEl.classList.remove('hidden');
 }
 
 renderInventory();

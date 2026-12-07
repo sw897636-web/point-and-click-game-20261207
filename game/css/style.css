@@ -8,11 +8,15 @@ body {
   align-items: flex-start;
   min-height: 100vh;
 }
-#stage {
+#page {
   position: relative;
   width: min(1280px, 100vw);
-  aspect-ratio: 16 / 9;
   margin: 0 auto;
+}
+#stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
   background: #241a10;
   overflow: hidden;
   user-select: none;
@@ -23,25 +27,23 @@ body {
   top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: 82%;
+  max-width: 62%;
   padding: 6px 18px;
   background: rgba(28, 19, 12, 0.72);
   color: #ffe9b8;
   border: 1px solid rgba(255, 214, 140, 0.55);
   border-radius: 999px;
-  font-size: 15px;
+  font-size: clamp(13px, 2vw, 16px);
   font-style: italic;
   letter-spacing: 0.02em;
+  line-height: 1.35;
   text-align: center;
   pointer-events: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 #toolbar { position: absolute; top: 10px; right: 12px; display: flex; gap: 8px; }
 #toolbar button {
   font-family: inherit;
-  font-size: 13px;
+  font-size: clamp(11px, 1.6vw, 13px);
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid #d9b36c;
@@ -52,10 +54,9 @@ body {
 #toolbar button:hover { background: #ffe9b0; }
 #dialogue {
   position: absolute;
-  left: 50%;
-  bottom: 92px;
-  transform: translateX(-50%);
-  width: min(760px, 92%);
+  right: 12px;
+  bottom: 12px;
+  width: min(560px, 88%);
   min-height: 84px;
   padding: 12px 20px 10px;
   background: linear-gradient(180deg, #fff8e2, #ffeec2);
@@ -65,36 +66,34 @@ body {
   cursor: pointer;
 }
 #speaker {
-  font-size: 13px;
+  font-size: clamp(12px, 1.7vw, 14px);
   font-weight: bold;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #a35c00;
   margin-bottom: 2px;
 }
-#dialogue-text { font-size: 19px; line-height: 1.45; color: #3a2a18; }
+#dialogue-text { font-size: clamp(16px, 2.6vw, 20px); line-height: 1.45; color: #3a2a18; }
 #dialogue-hint {
   position: absolute;
   right: 14px;
   bottom: 6px;
-  font-size: 11px;
+  font-size: clamp(12px, 1.6vw, 14px);
   font-style: italic;
-  color: #a08050;
+  color: #7a5a28;
 }
 #inventory {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
   display: flex;
+  justify-content: center;
   gap: 10px;
+  margin-top: 8px;
   padding: 8px 12px;
   background: rgba(28, 19, 12, 0.78);
   border: 1px solid rgba(255, 214, 140, 0.5);
   border-radius: 12px;
 }
 .inv-slot {
-  width: 82px;
+  width: clamp(64px, 11vw, 82px);
   text-align: center;
   cursor: pointer;
   border-radius: 8px;
@@ -106,9 +105,10 @@ body {
 .inv-slot svg { display: block; width: 40px; height: 40px; margin: 0 auto; }
 .inv-slot .inv-name {
   display: block;
-  font-size: 10.5px;
+  font-size: clamp(12px, 1.8vw, 15px);
+  font-weight: bold;
   line-height: 1.15;
-  color: #ffe9b8;
+  color: #fff3cf;
   margin-top: 2px;
 }
 #win {
@@ -128,8 +128,8 @@ body {
   border-radius: 18px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
 }
-#win-card h1 { margin: 0 0 8px; font-size: 30px; color: #8a5200; }
-#win-card p { margin: 6px 0; font-size: 17px; line-height: 1.5; }
+#win-card h1 { margin: 0 0 8px; font-size: clamp(24px, 4.5vw, 30px); color: #8a5200; }
+#win-card p { margin: 6px 0; font-size: clamp(15px, 2.4vw, 17px); line-height: 1.5; }
 #win-stats { font-style: italic; color: #7a5a28; }
 #win-card button, #start-btn {
   font-family: inherit;
@@ -143,6 +143,15 @@ body {
   cursor: pointer;
 }
 #win-card button:hover, #start-btn:hover { background: #ffdd85; }
+.fly-item {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  z-index: 30;
+  pointer-events: none;
+  transition: left 0.6s ease-in, top 0.6s ease-in, transform 0.6s ease-in, opacity 0.6s ease-in;
+}
+.fly-item svg { width: 100%; height: 100%; }
 #title-card {
   position: absolute;
   inset: 0;
@@ -154,6 +163,6 @@ body {
   color: #ffe9b8;
   text-align: center;
 }
-#title-card h1 { margin: 0 0 6px; font-size: 52px; letter-spacing: 0.02em; text-shadow: 0 3px 14px rgba(0, 0, 0, 0.7); }
-#title-card p { margin: 4px 0 10px; font-size: 18px; font-style: italic; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7); }
+#title-card h1 { margin: 0 0 6px; font-size: clamp(34px, 7vw, 52px); letter-spacing: 0.02em; text-shadow: 0 3px 14px rgba(0, 0, 0, 0.7); }
+#title-card p { margin: 4px 0 10px; font-size: clamp(14px, 2.4vw, 18px); font-style: italic; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7); }
 .hidden { display: none !important; }

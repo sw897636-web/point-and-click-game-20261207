@@ -4,6 +4,7 @@
 // Icons are tiny inline SVGs drawn here, so the game loads no image files.
 
 import { S } from './state.js';
+import { say } from './dialogue.js';
 
 export const ITEMS = {
   note: {
@@ -43,11 +44,42 @@ export function hasItem(id) {
   return S.inventory.includes(id);
 }
 
-export function addItem(id) {
+export function addItem(id, fromCanvas) {
   if (!S.inventory.includes(id)) {
     S.inventory.push(id);
     renderInventory();
+    // Ceremony: the picked-up thing flies from the scene into its slot.
+    if (fromCanvas) flyToInventory(id, fromCanvas);
   }
+}
+
+// A small ghost of the item arcs from a canvas point (1280x720 coords)
+// into its inventory slot, then fades away.
+function flyToInventory(id, fromCanvas) {
+  const page = document.getElementById('page');
+  const canvas = document.getElementById('game');
+  const slot = document.querySelector('.inv-slot[data-item="' + id + '"]');
+  if (!page || !canvas || !slot || !ITEMS[id]) return;
+  const pageRect = page.getBoundingClientRect();
+  const canvasRect = canvas.getBoundingClientRect();
+  const slotRect = slot.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'fly-item';
+  el.innerHTML = ITEMS[id].svg;
+  const startX = canvasRect.left - pageRect.left + (fromCanvas.x / 1280) * canvasRect.width;
+  const startY = canvasRect.top - pageRect.top + (fromCanvas.y / 720) * canvasRect.height;
+  const endX = slotRect.left - pageRect.left + slotRect.width / 2;
+  const endY = slotRect.top - pageRect.top + slotRect.height / 2;
+  el.style.left = (startX - 20) + 'px';
+  el.style.top = (startY - 20) + 'px';
+  page.appendChild(el);
+  requestAnimationFrame(() => {
+    el.style.left = (endX - 20) + 'px';
+    el.style.top = (endY - 20) + 'px';
+    el.style.transform = 'scale(0.6) rotate(12deg)';
+    el.style.opacity = '0.15';
+  });
+  setTimeout(() => el.remove(), 750);
 }
 
 export function removeItem(id) {
@@ -78,6 +110,18 @@ export function renderInventory() {
     slot.innerHTML = item.svg + '<span class="inv-name">' + item.name + '</span>';
     slot.addEventListener('click', (ev) => {
       ev.stopPropagation();
+      // Grandma's note is readable: clicking it shows her hint, which is
+      // the clue that a croissant loosens Pip's memory. Read it in full
+      // the first time, as a short reminder afterwards. It still selects,
+      // so it can be used on things.
+      if (id === 'note' && S.selectedItem !== 'note') {
+        if (!S.noteRead) {
+          S.noteRead = true;
+          say('Grandma\'s Note', 'Moon-flour, warm hands, patience — and if Pip forgets where she put things, a warm croissant loosens her memory. She underlined patience twice.');
+        } else {
+          say('Grandma\'s Note', 'Moon-flour, warm hands, patience. And a warm croissant for Pip, apparently.');
+        }
+      }
       selectItem(id);
     });
     strip.appendChild(slot);

@@ -8,8 +8,10 @@ A tiny original point-and-click adventure for [make.fun's best point-and-click g
 
 Pip the cat baker needs moon-flour before dawn, and the pantry is locked
 tight as a jam jar. Play Nibbles, her small mouse apprentice: talk to Pip,
-search the flour sack, unlock the pantry, and bake the moon-bread in the
-glowing oven. Pip remembers everything you do, and her lines change with it.
+read Grandma's note, trade Pip a warm croissant for her memory, search the
+flour sack for the key she hid there, unlock the pantry, and bake the
+moon-bread in the glowing oven. Pip remembers everything you do, and her
+lines change with it.
 
 ## How to play
 
@@ -20,10 +22,11 @@ No build step, no network requests: every file the game loads lives under
 
 - **Click** the floor to walk. **Click** a glowing hotspot to use it.
   Nibbles scampers over and does the thing at once.
-- **Click** an inventory item to pick it up, then click a hotspot to use it
-  there. The strip starts with two objects: Grandma's note and a warm
-  croissant.
-- **Click** a dialogue box to keep talking. **Tab** cycles the hotspots,
+- **Click** an inventory item to select it, then click a hotspot to use it
+  there. The strip starts with two objects: Grandma's note (click it to
+  read her hint) and a warm croissant.
+- **Click** a dialogue box to keep talking — or click a hotspot mid-talk to
+  close the talk and do that thing at once. **Tab** cycles the hotspots,
   **Enter** uses one, **1–5** picks an inventory item, **M** mutes, **R**
   restarts.
 
