@@ -166,3 +166,24 @@ body {
 #title-card h1 { margin: 0 0 6px; font-size: clamp(34px, 7vw, 52px); letter-spacing: 0.02em; text-shadow: 0 3px 14px rgba(0, 0, 0, 0.7); }
 #title-card p { margin: 4px 0 10px; font-size: clamp(14px, 2.4vw, 18px); font-style: italic; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7); }
 .hidden { display: none !important; }
+
+/* Narrow phones (~400px wide): the stage is only ~225px tall, so the
+   dialogue and objective must shrink, or together they cover most of
+   the scene. Measured before this rule: dialogue 136px of 225px (60%). */
+@media (max-width: 600px) {
+  #dialogue {
+    width: calc(100% - 16px);
+    right: 8px;
+    bottom: 8px;
+    min-height: 0;
+    padding: 8px 12px 6px;
+  }
+  #speaker { font-size: 11px; margin-bottom: 1px; }
+  #dialogue-text { font-size: 14px; line-height: 1.35; }
+  #dialogue-hint { font-size: 11px; }
+  #objective { font-size: 12px; padding: 4px 12px; }
+  /* Stack the toolbar vertically: side by side with the objective it
+     covers the ends of the objective lines at this width. */
+  #toolbar { flex-direction: column; align-items: flex-end; gap: 4px; }
+  #toolbar button { font-size: 11px; padding: 4px 10px; }
+}

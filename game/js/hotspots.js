@@ -9,8 +9,10 @@ export const HOTSPOTS = [
   { id: 'sack', label: 'Flour Sack', x: 366, y: 540, w: 116, h: 122, standX: 424 },
   { id: 'oven', label: 'The Oven', x: 1000, y: 330, w: 240, h: 250, standX: 1120 },
   // Decor: clickable for one playful line each, no pulsing ring (quiet).
+  // The spice shelf spans both rows, so the SALT and JAM jars on the
+  // second shelf (y 238-300) answer back too.
   { id: 'window', label: 'Moonlit Window', x: 280, y: 70, w: 280, h: 230, standX: 420, quiet: true },
-  { id: 'spice', label: 'Spice Jars', x: 1000, y: 96, w: 240, h: 76, standX: 1120, quiet: true },
+  { id: 'spice', label: 'Spice Jars', x: 1000, y: 96, w: 240, h: 204, standX: 1120, quiet: true },
   { id: 'candle', label: 'Candle', x: 930, y: 420, w: 46, h: 70, standX: 950, quiet: true },
   { id: 'lamp', label: 'Hanging Lamp', x: 690, y: 0, w: 80, h: 124, standX: 730, quiet: true },
 ];

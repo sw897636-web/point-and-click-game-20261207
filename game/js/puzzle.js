@@ -47,6 +47,15 @@ function finishBake() {
 export function onHotspot(id) {
   if (id === 'pip') {
     playSound('talk');
+    // Once Pip has asked for the croissant, clicking her again without
+    // it selected tells the player how to give it: take it out of the
+    // bag first (click the croissant), then click her. Giving the
+    // croissant is the one step that needs select-then-click, so it
+    // gets its own hint instead of her generic hungry line.
+    if (S.talked && !S.fedPip && hasItem('croissant')) {
+      say('Nibbles', 'Pip is waiting for that croissant. I should take it out of my bag first — click the croissant, then click Pip.');
+      return;
+    }
     sayLines(pipGreeting());
     if (!S.fedPip) setObjective('Pip is too hungry to remember. A warm croissant might loosen her memory.');
     else if (!S.hasKey) setObjective('Pip remembered: the pantry key is in the flour sack. Search it.');
@@ -63,7 +72,7 @@ export function onHotspot(id) {
       addItem('key', { x: 424, y: 600 });
       playSound('pickup');
       sayLines([
-        { speaker: 'Nibbles', text: 'Something jingles in the flour... a small brass key! It smells faintly of cinnamon.' },
+        { speaker: 'Nibbles', text: 'Something jingles in the flour... a small brass key! It smells faintly of cinnamon.', keep: true },
         { speaker: 'Pip', text: 'You found it! Quick paws. Now unlock the pantry before the moon sets.' },
       ]);
       setObjective('You found the brass key. Unlock the pantry door.');
@@ -173,7 +182,7 @@ export function useItemOn(itemId, hotspotId) {
       playSound('pickup');
       sayLines([
         { speaker: 'Pip', text: 'Oh! For me? ...Mm. Buttery. Crisp. You may stay, little whiskers. You may definitely stay.' },
-        { speaker: 'Pip', text: 'Now I remember! The pantry key — I hid it in the flour sack, where no mouse would ever look. Do not tell the mice.' },
+        { speaker: 'Pip', text: 'Now I remember! The pantry key — I hid it in the flour sack, where no mouse would ever look. Do not tell the mice.', keep: true },
         { speaker: 'Nibbles', text: '...I am a mouse.' },
       ]);
       setObjective('Pip remembered: the pantry key is in the flour sack. Search it.');

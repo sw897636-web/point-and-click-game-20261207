@@ -6,7 +6,7 @@ import { S, resetState, FLOOR_Y } from './state.js';
 import { drawBack, drawCounterFront, drawFlourSack } from './scene.js';
 import { drawPip, drawNibbles, updateNibbles } from './characters.js';
 import { HOTSPOTS, hotspotAt, drawHotspots } from './hotspots.js';
-import { dialogueActive, advanceDialogue, clearDialogue } from './dialogue.js';
+import { dialogueActive, advanceDialogue, clearDialogue, dialogueLocked, currentSpeaker } from './dialogue.js';
 import { renderInventory, clearSelection } from './inventory.js';
 import { onHotspot, useItemOn, useItemOnNothing } from './puzzle.js';
 import { playSound, toggleMute, isMuted } from './audio.js';
@@ -32,7 +32,9 @@ function frame(ts) {
   const t = ts / 1000;
   updateNibbles(dt);
   drawBack(ctx, t);
-  drawPip(ctx, t);
+  // Pip's name tag shows above her head while she is the one speaking,
+  // so the player can tell the baker cat from the mouse apprentice.
+  drawPip(ctx, t, dialogueActive() && currentSpeaker() === 'Pip');
   drawCounterFront(ctx, t);
   drawNibbles(ctx, t);
   drawFlourSack(ctx, t);
@@ -127,8 +129,15 @@ canvas.addEventListener('click', (ev) => {
   const pos = canvasPos(ev);
   if (dialogueActive()) {
     if (hotspotAt(pos.x, pos.y)) {
-      clearDialogue();
-      handleSceneClick(pos);
+      // Key-reveal lines are unskippable: clicking elsewhere while one
+      // is showing only advances the dialogue, it never wipes the queue
+      // before the reveal has been read.
+      if (dialogueLocked()) {
+        advanceDialogue();
+      } else {
+        clearDialogue();
+        handleSceneClick(pos);
+      }
     } else {
       advanceDialogue();
     }
@@ -153,6 +162,15 @@ canvas.addEventListener('mouseleave', () => {
   canvas.style.cursor = 'default';
 });
 
+// A tap label is for touch screens, which have no hover: on desktop it
+// clears the moment the mouse moves, so it never lingers after the
+// pointer leaves. pointermove (not mousemove) is used on purpose: a
+// touch tap also fires compatibility mouse events, but its pointermove
+// reports pointerType 'touch', so the tap label survives on phones.
+canvas.addEventListener('pointermove', (ev) => {
+  if (ev.pointerType === 'mouse') S.tappedHotspot = null;
+});
+
 dialogueBox.addEventListener('click', (ev) => {
   ev.stopPropagation();
   advanceDialogue();
@@ -166,6 +184,10 @@ function restart() {
     S.winTimer = null;
   }
   resetState();
+  // resetState() clears `started`: a fresh game is already running, so
+  // set it back here, or every later click (and Restart itself) is
+  // blocked by `if (!S.started) return`.
+  S.started = true;
   S.startedAt = Date.now();
   clearDialogue();
   hideWin();

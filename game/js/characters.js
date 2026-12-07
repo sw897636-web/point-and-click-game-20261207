@@ -10,11 +10,26 @@ function ellipse(ctx, x, y, rx, ry) {
 }
 
 // Pip stands behind the counter at x 700, bobbing gently as she kneads.
-export function drawPip(ctx, t) {
+// showName draws a name tag above her chef hat while she is speaking,
+// so the player can tell the baker cat from the mouse apprentice.
+export function drawPip(ctx, t, showName) {
   const bob = Math.sin(t * 1.6) * 2;
   const x = 700;
   const y = 470 + bob;
   ctx.save();
+  if (showName) {
+    ctx.font = 'bold 16px Georgia, serif';
+    const w = ctx.measureText('Pip').width + 22;
+    const lx = x - w / 2;
+    const ly = y - 150;
+    ctx.fillStyle = 'rgba(28, 19, 12, 0.85)';
+    ctx.beginPath();
+    ctx.roundRect(lx, ly, w, 26, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ffe9b8';
+    ctx.textAlign = 'center';
+    ctx.fillText('Pip', x, ly + 18);
+  }
   // Tail, curling out behind her.
   ctx.strokeStyle = '#d97b2e';
   ctx.lineWidth = 14;
