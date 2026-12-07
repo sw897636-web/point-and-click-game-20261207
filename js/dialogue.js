@@ -15,6 +15,16 @@ export function dialogueActive() {
   return queue.length > 0;
 }
 
+// True while a line that must be read is still queued: the key-reveal
+// lines carry keep, and clicking another hotspot must not wipe them.
+export function dialogueLocked() {
+  return queue.some((line) => line.keep);
+}
+
+export function currentSpeaker() {
+  return queue.length ? queue[0].speaker : null;
+}
+
 export function say(speaker, text) {
   queue.push({ speaker, text });
   showCurrent();
@@ -56,7 +66,7 @@ export function pipGreeting() {
   if (!S.talked) {
     S.talked = true;
     return [
-      { speaker: 'Pip', text: 'You are late, little whiskers. The moon-bread will not rise without moon-flour, and the pantry is locked tight as a jam jar.' },
+      { speaker: 'Pip', text: 'You are late, little whiskers. I am Pip, the baker here — the moon-bread will not rise without moon-flour, and the pantry is locked tight as a jam jar.' },
       { speaker: 'Pip', text: 'The key? It is... somewhere. My head is all flour and no memory tonight. I have not eaten since the morning batch.' },
       { speaker: 'Nibbles', text: '...You want a croissant, don\'t you.' },
       { speaker: 'Pip', text: 'I would not say no to a warm croissant. Food first, memory second. That is the rule of the bakery.' },
@@ -66,6 +76,6 @@ export function pipGreeting() {
   if (S.hasFlour) return [{ speaker: 'Pip', text: 'There it is — moon-flour, glowing like a firefly. Into the oven with it, quick!' }];
   if (S.pantryOpen) return [{ speaker: 'Pip', text: 'The pantry is open! The moon-flour is inside, in the blue jar. Take it!' }];
   if (S.hasKey) return [{ speaker: 'Pip', text: 'You found it! Quick paws. Now unlock the pantry before the moon sets.' }];
-  if (S.fedPip) return [{ speaker: 'Pip', text: 'Now I remember! The pantry key — I hid it in the flour sack, where no mouse would ever look.' }];
+  if (S.fedPip) return [{ speaker: 'Pip', text: 'Now I remember! The pantry key — I hid it in the flour sack, where no mouse would ever look.', keep: true }];
   return [{ speaker: 'Pip', text: 'My stomach is doing the kneading now. A warm croissant would fix my memory, I think.' }];
 }
