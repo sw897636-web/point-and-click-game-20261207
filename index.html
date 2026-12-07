@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Midnight Bakery — a point-and-click adventure</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720" aria-label="The Midnight Bakery game scene"></canvas>
+  <div id="objective">Find the moon-flour. Bake the moon-bread before dawn.</div>
+  <div id="toolbar">
+    <button id="mute-btn" type="button" title="Sound on/off (M)">Sound: on</button>
+    <button id="restart-btn" type="button" title="Restart the story (R)">Restart</button>
+  </div>
+  <div id="dialogue" class="hidden">
+    <div id="speaker">Pip</div>
+    <div id="dialogue-text"></div>
+    <div id="dialogue-hint">click to continue</div>
+  </div>
+  <div id="inventory" aria-label="Inventory"></div>
+  <div id="win" class="hidden">
+    <div id="win-card">
+      <h1>The moon-bread rises!</h1>
+      <p id="win-text">Golden as sunrise. Pip's bakery is saved, and Grandma would be proud.</p>
+      <p id="win-stats"></p>
+      <button id="play-again-btn" type="button">Bake again</button>
+    </div>
+  </div>
+  <div id="title-card">
+    <h1>The Midnight Bakery</h1>
+    <p>A tiny point-and-click adventure &middot; click to walk, click glowing things to use them</p>
+    <button id="start-btn" type="button">Open the bakery</button>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
