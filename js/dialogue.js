@@ -50,19 +50,22 @@ export function clearDialogue() {
 }
 
 // Pip's lines: she remembers the story so far, and quotes her own voice.
+// She will not say where the key is until she has had a croissant:
+// food first, memory second — that is the rule of the bakery.
 export function pipGreeting() {
   if (!S.talked) {
     S.talked = true;
     return [
       { speaker: 'Pip', text: 'You are late, little whiskers. The moon-bread will not rise without moon-flour, and the pantry is locked tight as a jam jar.' },
-      { speaker: 'Pip', text: 'The key? I hid it in the flour sack, where no mouse would ever look. Do not tell the mice.' },
-      { speaker: 'Nibbles', text: '...I am a mouse.' },
-      { speaker: 'Pip', text: 'Then hurry, before the moon sets. Check the flour sack.' },
+      { speaker: 'Pip', text: 'The key? It is... somewhere. My head is all flour and no memory tonight. I have not eaten since the morning batch.' },
+      { speaker: 'Nibbles', text: '...You want a croissant, don\'t you.' },
+      { speaker: 'Pip', text: 'I would not say no to a warm croissant. Food first, memory second. That is the rule of the bakery.' },
     ];
   }
   if (S.baked) return [{ speaker: 'Pip', text: 'Golden as sunrise! You did it, little baker. Grandma would be proud.' }];
   if (S.hasFlour) return [{ speaker: 'Pip', text: 'There it is — moon-flour, glowing like a firefly. Into the oven with it, quick!' }];
   if (S.pantryOpen) return [{ speaker: 'Pip', text: 'The pantry is open! The moon-flour is inside, in the blue jar. Take it!' }];
   if (S.hasKey) return [{ speaker: 'Pip', text: 'You found it! Quick paws. Now unlock the pantry before the moon sets.' }];
-  return [{ speaker: 'Pip', text: 'The key is in the flour sack. I hid it where no mouse would ever look.' }];
+  if (S.fedPip) return [{ speaker: 'Pip', text: 'Now I remember! The pantry key — I hid it in the flour sack, where no mouse would ever look.' }];
+  return [{ speaker: 'Pip', text: 'My stomach is doing the kneading now. A warm croissant would fix my memory, I think.' }];
 }

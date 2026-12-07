@@ -243,24 +243,27 @@ function drawPantry(ctx, t) {
   ellipse(ctx, 196, 322, 7, 7);
   ctx.fill();
   if (S.pantryOpen) {
-    // Open: a dark inside with the glowing blue jar of moon-flour.
+    // Open: a dark inside. The blue jar glows only while the moon-flour
+    // is still in it: once taken, the glow goes with the flour.
     ctx.fillStyle = '#171008';
     rr(ctx, 62, 168, 136, 316, 4);
     ctx.fill();
-    const glow = ctx.createRadialGradient(130, 330, 6, 130, 330, 70);
-    glow.addColorStop(0, 'rgba(150, 200, 255, 0.85)');
-    glow.addColorStop(1, 'rgba(150, 200, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(50, 250, 160, 160);
-    ctx.fillStyle = '#9db8e8';
-    rr(ctx, 108, 300, 44, 62, 8);
-    ctx.fill();
-    ctx.fillStyle = '#fff6dd';
-    ctx.fillRect(118, 318, 24, 16);
-    ctx.fillStyle = '#2c4a7a';
-    ctx.font = 'bold 10px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('MOON', 130, 330);
+    if (!S.hasFlour) {
+      const glow = ctx.createRadialGradient(130, 330, 6, 130, 330, 70);
+      glow.addColorStop(0, 'rgba(150, 200, 255, 0.85)');
+      glow.addColorStop(1, 'rgba(150, 200, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(50, 250, 160, 160);
+      ctx.fillStyle = '#9db8e8';
+      rr(ctx, 108, 300, 44, 62, 8);
+      ctx.fill();
+      ctx.fillStyle = '#fff6dd';
+      ctx.fillRect(118, 318, 24, 16);
+      ctx.fillStyle = '#2c4a7a';
+      ctx.font = 'bold 10px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('MOON', 130, 330);
+    }
     // The door swung open to the left.
     ctx.fillStyle = '#6b4423';
     ctx.beginPath();
@@ -365,12 +368,27 @@ function drawOven(ctx, t) {
   ctx.quadraticCurveTo(1120, 492, 1128, 478);
   ctx.quadraticCurveTo(1144, 500, 1120, 536);
   ctx.fill();
+  // Bake flare: the fire bursts bright for a moment when the bread
+  // goes in, then settles back to its usual flicker.
+  const flare = S.ovenFlareUntil > Date.now() ? (S.ovenFlareUntil - Date.now()) / 1400 : 0;
+  if (flare > 0) {
+    ctx.save();
+    ctx.globalAlpha = flare * 0.9;
+    const fg = ctx.createRadialGradient(1120, 510, 10, 1120, 510, 150);
+    fg.addColorStop(0, 'rgba(255, 240, 180, 1)');
+    fg.addColorStop(0.5, 'rgba(255, 170, 60, 0.6)');
+    fg.addColorStop(1, 'rgba(255, 120, 30, 0)');
+    ctx.fillStyle = fg;
+    ellipse(ctx, 1120, 510, 150, 110);
+    ctx.fill();
+    ctx.restore();
+  }
   // Chimney pipe.
   ctx.fillStyle = '#6b4423';
   ctx.fillRect(1096, 300, 48, 34);
   // Warm glow spilling onto the floor.
   ctx.save();
-  ctx.globalAlpha = 0.12 + flick * 0.3;
+  ctx.globalAlpha = 0.12 + flick * 0.3 + flare * 0.25;
   ctx.fillStyle = '#ff9a3c';
   ctx.beginPath();
   ctx.moveTo(1040, 580);
@@ -462,8 +480,9 @@ export function drawFlourSack(ctx, t) {
   ctx.fill();
   ellipse(ctx, 448, 658, 10, 4);
   ctx.fill();
-  if (!S.hasKey) {
-    // A faint glint: something is hidden in the sack.
+  if (S.fedPip && !S.hasKey) {
+    // A faint glint: something is hidden in the sack. It only shows once
+    // Pip has remembered the key is in here.
     const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 2.4));
     ctx.save();
     ctx.globalAlpha = tw;
